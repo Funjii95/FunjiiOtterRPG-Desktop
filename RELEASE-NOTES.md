@@ -1,3 +1,9 @@
+# Windows 0.9.11 und RaidClipPlugin 2.8.17 – Beuteinventar
+
+- Große Inventare bleiben vollständig im Plugin gespeichert. Die Cloud zeigt bei Bedarf die neueste Beute, angelegte Ausrüstung und Sammelstücke.
+- Mit „Gesamte Beute laden“ im Inventar lassen sich auch ältere Funde abrufen. Dafür muss das Plugin verbunden sein.
+- Bitte beide Updates installieren. Die Cloud-Ansicht allein ist keine vollständige Sicherung großer Inventare.
+
 # Windows 0.9.10 / Plugin 2.8.14 – Tauchen, Beute und Twitch-Verbindung (08.11.2026)
 
 - Mehrfachtauchen direkt neben „Hier tauchen“: 1, 10, 25, 50 oder 100 auswählen.

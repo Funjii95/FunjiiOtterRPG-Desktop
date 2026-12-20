@@ -31,6 +31,7 @@ export class BackendRpgDataSource implements RpgDataSource {
  readonly mode='remote' as const;
  private pendingDiveSeriesId?:string;private state=emptyRemoteState();private authorization?:Authorization;private generation=0;private refreshing?:Promise<DemoState>;private mutating=false;
  private listeners=new Set<()=>void>();private client:LiveRpgClient;private catalog:any={};private profile:any;private availability?:Availability;
+ private expanded?:{signature:string;items:ReturnType<typeof inventoryItem>[]};
  private lastRead=-Infinity;private availabilityAt=-Infinity;private statusSeen='';private statusPayload?:{signature:string;stats:CharacterStats};
  private pollTimer?:ReturnType<typeof setInterval>;
  private deleting=false;private deletionCompleted=false;
@@ -123,6 +124,7 @@ export class BackendRpgDataSource implements RpgDataSource {
     if(old.remote!.loaded&&old.player.id!==mapped.player.id)throw Error('Unerwarteter Spielerwechsel ohne neue Twitch-Autorisierung.');
     mapped.remote!.areaBoss=old.remote!.areaBoss;mapped.result=old.result;mapped.salvageQuote=old.salvageQuote;if(old.remote!.bossKnown){mapped.boss=old.boss;mapped.remote!.bossKnown=true;}if(old.remote!.hotKnown){mapped.hotTime=old.hotTime;mapped.remote!.hotKnown=true;}mapped.remote!.pendingState=old.remote!.pendingState;
     mapped.remote!.syncing=!!this.confirmedProfile||(!hadConfirmedProfile&&old.remote!.syncing&&signature(observed)===signature(this.profile));
+    if(this.expanded?.signature===signature(incoming))mapped.inventory=this.expanded.items;
     this.profile=incoming;this.state=mapped;
     if(this.statusPayload?.signature===statsSignature(this.profile))this.state.remote!.stats=this.statusPayload.stats;
     if(this.previewCache?.key.startsWith(previewSignature(this.profile)+'|'+JSON.stringify(this.catalog)+'|'))this.state.remote!.adventurePreview=this.previewCache.value;
@@ -257,6 +259,24 @@ export class BackendRpgDataSource implements RpgDataSource {
     const boss=await this.readPlugin('bossStatus');if(generation===this.generation)this.acceptBoss(boss);
    }
   }catch{}finally{this.readingStats=false;if(generation===this.generation)this.emit();}
+ }
+ async loadFullInventory(){
+  const initial=this.profile, generation=this.generation;
+  if(!initial)throw Error('Spielstand fehlt.');
+  const items:ReturnType<typeof inventoryItem>[]=[];
+  let revision:string|undefined;
+  for(;;){
+   const data=await this.readObservation('inventory',{offset:String(items.length)});
+   if(!Array.isArray(data.items)||!Number.isSafeInteger(data.total)||!data.revision)throw Error('Bitte das Plugin aktualisieren.');
+   if(generation!==this.generation||signature(initial)!==signature(this.profile)||revision&&revision!==data.revision)throw Error('Spielstand geändert. Bitte erneut laden.');
+   revision=data.revision;
+   items.push(...data.items.map(inventoryItem));
+   if(items.length===data.total)break;
+   if(!data.items.length||items.length>data.total)throw Error('Inventar unvollständig.');
+  }
+  if(new Set(items.map(i=>i.instanceId)).size!==items.length)throw Error('Inventar geändert. Bitte erneut laden.');
+  this.expanded={signature:signature(initial),items};
+  this.state.inventory=items;this.emit();
  }
  async readPlugin(kind:string,args:Record<string,string>={},actionId?:string):Promise<any>{
   if(this.deleting)throw Error('Datenlöschung beantragt. Neue Spielaktionen sind gesperrt.');

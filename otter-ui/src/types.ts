@@ -300,6 +300,7 @@ export type Action = {type:'selectRole';role:import('./RolePanel').CombatRole;} 
 };
 // Remote adapters must verify JWT/channel/identity and authorize intents server-side.
 export interface RpgDataSource {
+    loadFullInventory?():Promise<void>;
     readPlugin?(kind:string,args?:Record<string,string>):Promise<any>;refresh?(force?:boolean):Promise<unknown>;
     selfDeletionStatus?():Promise<{request:import('./live/client').SelfDeletionJob|null}>;
     requestSelfDeletion?(requestId:string):Promise<import('./live/client').SelfDeletionJob>;
